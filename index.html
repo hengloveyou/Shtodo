@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App</title>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+
+<style>
+    .box {
+        width: 500px;
+        min-height: 500px;
+        border-radius: 10px;
+        box-shadow: 1px 11px 22px #CCC;
+        margin-top: 10px;
+        padding: 10px;
+    }
+
+    #todo_list {
+        list-style: none;
+        padding: 0;
+    }
+
+    .task {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 10px;
+        padding: 10px;
+        border-bottom: 1px solid #eee;
+    }
+
+    .task_id {
+        font-weight: bold;
+        width: 30px;
+    }
+
+    .task_text {
+        flex: 1;
+    }
+
+    .task_action button {
+        cursor: pointer;
+        border: none;
+        background: transparent;
+        font-size: 18px;
+    }
+
+    .done .task_text {
+        text-decoration: line-through;
+        color: #888;
+    }
+</style>
+
+<body>
+    <center>
+        <div class="box">
+            <!-- <h3>Todo App</h3> -->
+            <input id="todo_input" type="text" placeholder="Enter your todo">
+            <input id="btn_add" type="button" value="Add">
+            <hr>
+            <ul id="todo_list"></ul>
+        </div>
+    </center>
+</body>
+
+<script>
+    let todo_arr = []
+    let editIndex = -1
+
+    const todo_list = document.getElementById("todo_list")
+    const todo_input = document.getElementById("todo_input")
+    const btn_add = document.getElementById("btn_add")
+
+    btn_add.addEventListener("click", addOrEditTask)
+
+    todo_input.addEventListener("keypress", function (e) {
+        if (e.key === "Enter") btn_add.click()
+    })
+
+    function addOrEditTask() {
+        let text = todo_input.value.trim()
+
+        if (text === "") {
+            Swal.fire("Error!", "Please enter a task.", "error")
+            return
+        }
+
+        let isDuplicate = todo_arr.some((item, i) =>
+            item.task.toLowerCase() === text.toLowerCase() && i !== editIndex
+        )
+
+        if (isDuplicate) {
+            Swal.fire("Duplicate!", "This task already exists.", "warning")
+            return
+        }
+
+        if (editIndex !== -1) {
+            // EDIT
+            todo_arr[editIndex].task = text
+            editIndex = -1
+            btn_add.value = "Add"
+        } else {
+            // ADD
+            todo_arr.push({
+                id: todo_arr.length + 1,
+                task: text,
+                isDone: false
+            })
+        }
+
+        clearForm()
+        renderTodoList()
+    }
+
+    function edit_Task(id) {
+        for (let i = 0; i < todo_arr.length; i++) {
+            if (todo_arr[i].id === id) {
+                editIndex = i
+                todo_input.value = todo_arr[i].task
+                btn_add.value = "Edit"
+                todo_input.focus()
+                break
+            }
+        }
+    }
+
+    function del_Task(id) {
+        Swal.fire({
+            title: "Are you sure?",
+            text: "You won't be able to undo this!",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonText: "Yes, delete it!"
+        }).then((result) => {
+            if (result.isConfirmed) {
+                todo_arr = todo_arr.filter(item => item.id !== id)
+                reassignIds()
+                renderTodoList()
+                Swal.fire("Deleted!", "Task removed.", "success")
+            }
+        })
+    }
+
+    function done_Task(id) {
+        for (let item of todo_arr) {
+            if (item.id === id) {
+                item.isDone = !item.isDone
+                break
+            }
+        }
+        renderTodoList()
+    }
+
+    function reassignIds() {
+        todo_arr.forEach((item, index) => item.id = index + 1)
+    }
+
+    function clearForm() {
+        todo_input.value = ""
+        todo_input.focus()
+    }
+
+    function renderTodoList() {
+        let html = ""
+        for (let item of todo_arr) {
+            html += `
+            <li class="task ${item.isDone ? "done" : ""}">
+                <div class="task_id">${item.id}</div>
+                <div class="task_text">${item.task}</div>
+                <div class="task_action">
+                    <button onclick="done_Task(${item.id})">✅</button>
+                    <button onclick="edit_Task(${item.id})">📝</button>
+                    <button onclick="del_Task(${item.id})">❌</button>
+                </div>
+            </li>`
+        }
+        todo_list.innerHTML = html
+    }
+</script>
+
+</html>
